@@ -1,9 +1,7 @@
 #!/bin/bash
 
-ASTYLE_VERSION="Artistic Style Version 2.01"
-
-if [[ "`astyle --version 2>&1`" != ${ASTYLE_VERSION}* ]]; then
-    echo "You should use: ${ASTYLE_VERSION}";
+if ! command -v astyle >/dev/null 2>&1; then
+    echo "astyle not found; install it (e.g. apt install astyle)";
     exit 1;
 fi
 
