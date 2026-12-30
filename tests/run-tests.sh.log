@@ -1,0 +1,15 @@
+PASS: -h prints usage
+PASS: no arguments exits non-zero
+PASS: a.o depends on b.o
+PASS: cx.o depends on d.o
+PASS: no library clusters without -a
+PASS: -j still graphs a.o -> b.o
+PASS: -u graphs e.o -> ___undef___
+PASS: archive members are graphed (a.o -> b.o)
+PASS: archive gets a cluster subgraph
+PASS: -r graphs sub/g.o -> sub/h.o
+PASS: unwritable -o path exits non-zero
+PASS: graphviz parses the dot output
+
+tests: 12, passed: 12, failed: 0
+PASS run-tests.sh (exit status: 0)
