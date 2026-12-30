@@ -1,5 +1,5 @@
-AC_INIT([odep], [0.0.1])
-AC_CANONICAL_SYSTEM
+AC_INIT([odep], [0.1.0])
+AC_CANONICAL_HOST
 AM_INIT_AUTOMAKE(AC_PACKAGE_NAME, AC_PACKAGE_VERSION)
 
 CFLAGS=" $CFLAGS"
@@ -21,21 +21,18 @@ AC_PROG_AWK
 AC_PROG_RANLIB
 
 # Checks for header files.
-AC_HEADER_STDC
+AC_CHECK_HEADERS([sys/stat.h unistd.h dirent.h])
 
 # Checks for typedefs, structures, and compiler characteristics.
 AC_C_CONST
 AC_C_INLINE
 AC_TYPE_SIZE_T
-AC_HEADER_TIME
 
 # Checks for library functions
-AC_PROG_GCC_TRADITIONAL
-AC_FUNC_MEMCMP
 AC_CHECK_FUNCS([gethostbyname gettimeofday memmove memset pow select socket])
 
-AC_CONFIG_SUBDIRS(libcommon)
-AC_OUTPUT( Makefile src/Makefile Doxyfile)
+AC_CONFIG_FILES(Makefile src/Makefile tests/Makefile Doxyfile)
+AC_OUTPUT
 
 echo
 echo $PACKAGE $VERSION configured

@@ -19,8 +19,6 @@
  */
 #include "tokenize.h"
 
-#include <algorithm>
-
 using namespace std;
 
 vector<string>
@@ -44,20 +42,3 @@ explode(const string& str,const string& delimiters)
 
    return tokens;
 }
-
-std::string implode(const std::string& delimiter,const std::vector<std::string>& tokens)
-{
-   const unsigned int SIZE = tokens.size();
-   std::string answer;
-   for (unsigned int x = 0; x < SIZE; ++x)
-   {
-      answer += tokens[x];
-
-      if (x != SIZE-1)
-      {
-         answer += delimiter;
-      }
-   }
-   return answer;
-}
-

@@ -18,10 +18,12 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 #include <string.h>
+#include <stdlib.h>
 
 #include <string>
 #include <iostream>
 #include <fstream>
+#include <cxxabi.h>
 
 #include <tokenize.h>
 #include <process.h>
@@ -29,15 +31,6 @@
 #include <stringmanip.h>
 
 using namespace std;
-
-// from libiberty
-#ifndef DMGL_PARAMS
-#define DMGL_PARAMS     (1 << 0)        /**< Include function args */
-#endif
-#ifndef DMGL_ANSI
-#define DMGL_ANSI       (1 << 1)        /**< Include const, volatile, etc */
-#endif
-extern "C" char * cplus_demangle(char const * mangled, int options);
 
 static const string NM_DEFINED = "nm --print-file-name --line-numbers --format=posix --defined-only ";
 static const string NM_UNDEFINED = "nm --print-file-name --line-numbers --format=posix --undefined-only ";
@@ -77,7 +70,7 @@ template<typename T>
 bool ExistsInVector(const vector<T>& v, const T& search)
 {
    bool ret = false;
-   for (int x = 0; x < v.size() && !ret; x++)
+   for (size_t x = 0; x < v.size() && !ret; x++)
    {
       if (v[x] == search)
       {
@@ -88,9 +81,10 @@ bool ExistsInVector(const vector<T>& v, const T& search)
 }
 
 /**
- * Parse an nm output line.
+ * Parse an nm output line (posix format, e.g. "lib.a[obj.o]: symbol T 0 f").
+ * @return false if the line could not be parsed (the caller should skip it).
  */
-void
+bool
 ParseNm(const string& line, string& libName, string& objName, string& symbol)
 {
    libName = "";
@@ -123,24 +117,26 @@ ParseNm(const string& line, string& libName, string& objName, string& symbol)
 
             if (tokens.size() == 0)
             {
-               cerr << "Error: Could not parse nm output (1)" << endl;
-               exit(1);
-               return;
+               cerr << "Warning: Could not parse nm output, skipping line: " << line << endl;
+               return false;
             }
 
-            char* demangled = cplus_demangle(tokens[0].c_str(), DMGL_ANSI | DMGL_PARAMS);
+            // abi::__cxa_demangle returns a malloc()ed pointer (or null if the
+            // symbol is not a mangled C++ name); free() it, never delete().
+            int status = 0;
+            char* demangled = abi::__cxa_demangle(tokens[0].c_str(), 0, 0, &status);
 
             // if we can't demangle it just use it as is
             if (demangled != 0)
             {
                symbol = demangled;
+               free(demangled);
             }
             else
             {
                symbol = tokens[0];
             }
 
-            delete demangled;
             state = 3;
             break;
          }
@@ -169,9 +165,11 @@ ParseNm(const string& line, string& libName, string& objName, string& symbol)
 
    if (state != 3)
    {
-      cerr << "Error: Could not parse nm output (3)" << endl;
-      exit(1);
+      cerr << "Warning: Could not parse nm output, skipping line: " << line << endl;
+      return false;
    }
+
+   return true;
 }
 
 /**
@@ -275,7 +273,10 @@ ReadFile(const string& path)
       string objName;
       string symbol;
 
-      ParseNm(lines[x],libName,objName,symbol);
+      if (!ParseNm(lines[x],libName,objName,symbol))
+      {
+         continue;
+      }
 
       if ((object = FindObject(objName)) != 0)
       {
@@ -355,7 +356,10 @@ ReadFile(const string& path)
       string objName;
       string symbol;
 
-      ParseNm(lines[x],libName,objName,symbol);
+      if (!ParseNm(lines[x],libName,objName,symbol))
+      {
+         continue;
+      }
 
       if ((object = FindObject(objName)) != 0)
       {
@@ -527,76 +531,72 @@ PrintMenu(char* path)
 }
 
 int
-main(int argv, char** argc)
+main(int argc, char** argv)
 {
    vector<string> paths;
    bool recursive = false;
    bool parseLibs = false;
    bool parseObjects = true;
-   bool showLibDeps = false;
    bool showUndefined = false;
    string output;
 
-   for (unsigned int x = 1; x < argv; x++)
+   for (unsigned int x = 1; x < (unsigned int)argc; x++)
    {
-      if (argc[x][0] == '-')
+      if (argv[x][0] == '-')
       {
-         if (strlen(argc[x]) < 2)
+         if (strlen(argv[x]) < 2)
          {
-            cerr << "Error: Unknown option: " << argc[x] << endl;
+            cerr << "Error: Unknown option: " << argv[x] << endl;
             return 1;
          }
 
-         switch (argc[x][1])
+         switch (argv[x][1])
          {
          case 'r':
          case 'R':
             recursive = !recursive;
             break;
          case 'o':
-            if (x >= argv-1)
+            if ((int)x >= argc-1)
             {
                cerr << "Error: Missing parameter to option -o" << endl;
                return 1;
             }
-            output = argc[++x];
+            output = argv[++x];
             break;
          case 'a':
             parseLibs = !parseLibs;
             break;
          case 'j':
-            parseObjects = !parseObjects;
-            break;
-         case 'l':
-         case 'L':
-            showLibDeps = !showLibDeps;
+            // object parsing is on by default; -j just makes sure it stays on
+            parseObjects = true;
             break;
          case 'h':
-            PrintMenu(argc[0]);
+            PrintMenu(argv[0]);
             return 0;
          case 'u':
             showUndefined = !showUndefined;
             break;
          default:
-            cerr << "Error: Unknown option: " << argc[x] << endl;
-            PrintMenu(argc[0]);
+            cerr << "Error: Unknown option: " << argv[x] << endl;
+            PrintMenu(argv[0]);
             return 1;
          }
       }
       else
       {
-         paths.push_back(argc[x]);
+         paths.push_back(argv[x]);
       }
 
    }
 
    if (paths.size() == 0 || output == "")
    {
-      if (argv < 2)
+      if (argc < 2)
       {
          cerr << "Error: Missing required options" << endl;
       }
-      PrintMenu(argc[0]);
+      PrintMenu(argv[0]);
       return 1;
    }
 
@@ -631,24 +631,13 @@ main(int argv, char** argc)
 
    // write the output dot file
    ofstream out(output.c_str());
+   if (!out)
+   {
+      cerr << "Error: Unable to open output file: " << output << endl;
+      return 1;
+   }
    WriteDot(out,showUndefined);
    out.close();
 
-#if 1
-   for (unsigned int x = 0; x < libraries.size(); x++)
-   {
-      cout << "library: " << libraries[x].name << endl;
-      for (unsigned int y = 0; y < libraries[x].objects.size(); y++)
-      {
-         cout << "     object: " << libraries[x].objects[y]->name << endl;
-         for (unsigned int z = 0; z < libraries[x].objects[y]->dependencies.size(); z++)
-         {
-            cout << "          " << libraries[x].objects[y]->dependencies[z]->name << endl;
-         }
-      }
-      cout << endl;
-   }
-
-#endif
    return 0;
 }

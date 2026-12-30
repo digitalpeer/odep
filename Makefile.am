@@ -1,5 +1,4 @@
-
-SUBDIRS = src
+SUBDIRS = src tests
 
 docs: Doxyfile
 	@doxygen

@@ -78,7 +78,7 @@ ReadProcess(const string& command)
    }
    else
    {
-      DEBUG_VAL("Unable to open comand: " << command);
+      DEBUG_VAL("Unable to open command: " << command);
    }
 
    return answer;

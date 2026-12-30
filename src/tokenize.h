@@ -28,15 +28,9 @@
 #include <vector>
 
 /**
- * @brief Tokenize a string into a string vector based on given delimeters.
+ * @brief Tokenize a string into a string vector based on given delimiters.
  * @note Excludes all delimiters from output.
 */
 std::vector<std::string> explode(const std::string& str,  const std::string& delimiters = " \t\n\r\0\x0B");
-
-/**
- * @brief Reassemble tokens with delimiter *only* between them.
-*/
-std::string implode(const std::string& delimiter,const std::vector<std::string>& tokens);
-
 
 #endif

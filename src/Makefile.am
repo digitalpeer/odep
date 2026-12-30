@@ -1,10 +1,12 @@
+AM_CXXFLAGS = -Wall
 
 bin_PROGRAMS = odep
 
 odep_SOURCES = 	main.cpp
 
-odep_LDFLAGS = -L.
-odep_LDADD = -liberty -lutils
+# libutils.a must be listed here (not as -lutils) so automake
+# builds it before odep is linked.
+odep_LDADD = libutils.a
 
 noinst_LIBRARIES = libutils.a
 
